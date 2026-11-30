@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>单词自测 · 880</title>
+<style>
+  :root{
+    --bg:#f4efe6;
+    --card:#fffdf9;
+    --ink:#231f1a;
+    --muted:#8b8177;
+    --line:#e7dfd1;
+    --accent:#c2410c;
+    --accent-2:#ea580c;
+    --accent-soft:#ffedd5;
+    --green:#166534;
+    --green-soft:#dcfce7;
+    --red:#991b1b;
+    --red-soft:#fee2e2;
+    --shadow:0 18px 45px rgba(35,31,26,.09), 0 2px 8px rgba(35,31,26,.04);
+    --radius:22px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    display:flex; justify-content:center;
+    padding:max(20px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+    background-image:radial-gradient(circle at 15% 0%, rgba(234,88,12,.07), transparent 40%),
+                     radial-gradient(circle at 90% 5%, rgba(22,101,52,.05), transparent 35%);
+    background-attachment:fixed;
+  }
+  #app{width:100%; max-width:760px;}
+  .screen{display:none; animation:fadeUp .28s ease both;}
+  .screen.active{display:block;}
+  @keyframes fadeUp{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+  .hidden{display:none !important;}
+
+  /* ---------- home ---------- */
+  .home-head{text-align:center; padding:26px 0 22px;}
+  .brand{
+    display:inline-block; font-size:12px; font-weight:800; letter-spacing:.22em;
+    color:var(--accent); background:var(--accent-soft); padding:6px 12px; border-radius:999px;
+  }
+  h1{font-size:clamp(28px,5vw,40px); margin:16px 0 8px; letter-spacing:-.02em;}
+  .sub{color:var(--muted); margin:0; font-size:14.5px; line-height:1.6;}
+  .stats{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:10px;
+    margin:24px 0 16px;
+  }
+  .stat{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:14px 8px; text-align:center; box-shadow:0 4px 14px rgba(35,31,26,.03);
+  }
+  .stat b{display:block; font-size:26px; font-variant-numeric:tabular-nums; letter-spacing:-.02em;}
+  .stat span{display:block; margin-top:2px; font-size:12px; color:var(--muted);}
+  .stat.warn b{color:var(--red);}
+  .panel{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:20px; box-shadow:var(--shadow); margin:16px 0;
+  }
+  .switch{display:flex; align-items:center; gap:10px; font-size:14px; color:var(--muted); cursor:pointer; margin-bottom:16px;}
+  .switch input{width:18px; height:18px; accent-color:var(--accent); cursor:pointer;}
+  .actions{display:flex; flex-direction:column; gap:10px;}
+  .row{display:flex; gap:10px;}
+  .row > .btn{flex:1;}
+  .btn{
+    appearance:none; border:1px solid transparent; border-radius:14px; cursor:pointer;
+    font:inherit; font-weight:650; font-size:15px; padding:13px 16px;
+    transition:transform .06s ease, box-shadow .15s ease, background .15s ease, opacity .15s ease;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    color:var(--ink); background:#fff; border-color:var(--line);
+  }
+  .btn:active{transform:scale(.985);}
+  .btn:disabled{opacity:.42; cursor:not-allowed; transform:none;}
+  .btn.primary{background:linear-gradient(180deg,var(--accent-2),var(--accent)); color:#fff; border-color:var(--accent); box-shadow:0 8px 20px rgba(194,65,12,.22);}
+  .btn.primary:hover:not(:disabled){filter:brightness(1.04);}
+  .btn.big{padding:16px; font-size:16.5px;}
+  .btn.ghost{background:#fffaf3;}
+  .btn.subtle{background:transparent; border-style:dashed; color:var(--accent);}
+  .btn.known{background:var(--green); color:#fff; border-color:var(--green); box-shadow:0 8px 20px rgba(22,101,52,.18);}
+  .btn.unknown{background:var(--red-soft); color:var(--red); border-color:#fecaca;}
+  .btn.sm{padding:10px 14px; font-size:13.5px; border-radius:11px;}
+  .badge{background:rgba(0,0,0,.07); border-radius:999px; padding:1px 8px; font-size:12px; font-weight:700;}
+  .links{display:flex; flex-wrap:wrap; gap:6px 16px; justify-content:center; margin-top:18px;}
+  .link{
+    appearance:none; background:none; border:none; color:var(--muted); font:inherit;
+    font-size:13.5px; cursor:pointer; padding:4px 2px; text-decoration:underline;
+    text-decoration-color:transparent; text-underline-offset:4px;
+  }
+  .link:hover{color:var(--accent); text-decoration-color:currentColor;}
+  .link.danger:hover{color:var(--red);}
+  .tip{color:var(--muted); font-size:12px; text-align:center; line-height:1.6; margin:14px 0 0;}
+  .warnbar{
+    background:#fef3c7; border:1px solid #fde68a; color:#92400e;
+    border-radius:12px; padding:10px 14px; font-size:13px; margin:12px 0; line-height:1.5;
+  }
+
+  /* ---------- quiz ---------- */
+  .quiz-head{display:flex; align-items:center; gap:12px; padding:6px 2px 18px;}
+  .icon-btn{
+    appearance:none; border:1px solid var(--line); background:var(--card); color:var(--muted);
+    width:38px; height:38px; border-radius:50%; cursor:pointer; font-size:17px; line-height:1;
+    display:flex; align-items:center; justify-content:center; flex:0 0 auto;
+  }
+  .icon-btn:hover{color:var(--ink);}
+  .progress-wrap{flex:1;}
+  .progress{height:7px; background:#e9e1d5; border-radius:999px; overflow:hidden;}
+  #bar{height:100%; width:0%; border-radius:999px; background:linear-gradient(90deg,#f59e0b,var(--accent-2),var(--accent)); transition:width .25s ease;}
+  .progress-text{display:flex; justify-content:space-between; gap:8px; font-size:12.5px; color:var(--muted); margin-top:7px;}
+  #q-mode{color:var(--accent); font-weight:650;}
+
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:26px;
+    box-shadow:var(--shadow); padding:28px 28px 22px;
+    cursor:pointer; user-select:none; position:relative; overflow:hidden;
+    transition:background .18s ease, border-color .18s ease;
+  }
+  .card.flash-known{background:var(--green-soft); border-color:#86efac;}
+  .card.flash-wrong{background:var(--red-soft); border-color:#fca5a5;}
+  .word-line{display:flex; align-items:center; justify-content:center; gap:14px; min-height:96px; padding:6px 0 2px;}
+  #word{
+    margin:0; font-size:clamp(44px,10vw,78px); line-height:1.06; letter-spacing:-.03em;
+    font-weight:750; text-align:center; overflow-wrap:anywhere;
+  }
+  .speak{
+    appearance:none; border:1px solid var(--line); background:#fff; border-radius:50%;
+    width:40px; height:40px; font-size:17px; cursor:pointer; color:var(--muted); flex:0 0 auto;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .speak:hover{color:var(--accent); border-color:var(--accent);}
+  .hint{
+    text-align:center; color:var(--muted); font-size:14px; margin:22px 0 8px;
+    animation:breathe 2.2s ease-in-out infinite;
+  }
+  @keyframes breathe{0%,100%{opacity:.55;} 50%{opacity:1;}}
+  .meaning-box{border-top:1px dashed var(--line); margin-top:18px; padding-top:18px; animation:fadeUp .2s ease both;}
+  .pos{display:inline-block; background:var(--accent-soft); color:var(--accent); font-weight:700; font-size:12.5px; padding:3px 10px; border-radius:999px; letter-spacing:.02em;}
+  #meanings{list-style:none; margin:14px 0 0; padding:0 4px 0 0; display:flex; flex-direction:column; gap:9px; max-height:42vh; overflow-y:auto; scrollbar-width:thin;}
+  #meanings li{
+    background:#faf6ef; border-radius:12px; padding:10px 14px; font-size:16.5px; line-height:1.55;
+    color:#3a332b;
+  }
+  #meanings li::before{content:"·"; color:var(--accent); font-weight:900; margin-right:8px;}
+  @media (min-width:720px){
+    #meanings{display:grid; grid-template-columns:1fr 1fr; gap:9px 10px; align-items:start;}
+  }
+  .online{display:inline-block; margin-top:14px; color:var(--muted); font-size:12.5px; text-decoration:none; border-bottom:1px dashed currentColor;}
+  .online:hover{color:var(--accent);}
+
+  .rate{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:18px;}
+  .rate .btn{height:62px; font-size:17px; border-radius:16px;}
+  .rate .k{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:22px; height:22px; border-radius:6px; font-size:12px; font-weight:800;
+    background:rgba(0,0,0,.08);
+  }
+  .btn.known .k{background:rgba(255,255,255,.18);}
+  .kbd-tip{text-align:center; color:var(--muted); font-size:12px; margin:12px 0 0;}
+  .undo-link{
+    display:block; margin:8px auto 0; background:none; border:none; color:var(--muted);
+    font:inherit; font-size:12.5px; cursor:pointer; padding:6px 10px;
+    text-decoration:underline; text-decoration-style:dotted; text-underline-offset:4px;
+  }
+  .undo-link:hover:not(:disabled){color:var(--accent);}
+  .undo-link:disabled{opacity:.35; cursor:not-allowed; text-decoration:none;}
+  .undo-btn{
+    appearance:none; border:1px solid var(--line); background:var(--card); color:var(--muted);
+    border-radius:999px; padding:8px 12px; font:inherit; font-size:12.5px; font-weight:600;
+    cursor:pointer; white-space:nowrap; flex:0 0 auto;
+  }
+  .undo-btn:hover:not(:disabled){color:var(--accent); border-color:var(--accent);}
+  .undo-btn:disabled{opacity:.35; cursor:not-allowed;}
+  @media (max-width:430px){ .undo-label{display:none;} }
+
+  /* ---------- result ---------- */
+  .result-card{text-align:center; padding-top:14px;}
+  .result-card .emoji{font-size:54px; line-height:1; margin:10px 0 4px;}
+  .result-card .panel{text-align:left;}
+  .result-card h3{margin:0 0 12px; font-size:15px;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .chip{background:#fff; border:1px solid var(--line); border-radius:999px; padding:6px 12px; font-size:13.5px; font-weight:600;}
+  .chip.bad{background:var(--red-soft); border-color:#fecaca; color:var(--red);}
+  .muted-empty{color:var(--muted); font-size:13.5px;}
+
+  /* ---------- book ---------- */
+  .page-head{display:flex; align-items:center; gap:12px; padding:6px 2px 16px;}
+  .page-head h1{font-size:24px; margin:0; flex:1;}
+  .count{color:var(--accent); font-size:16px; font-weight:800;}
+  .book-tools{display:flex; flex-direction:column; gap:10px; margin-bottom:14px;}
+  .search{
+    width:100%; border:1px solid var(--line); background:var(--card); border-radius:13px;
+    padding:12px 14px; font:inherit; font-size:14px; color:var(--ink); outline:none;
+  }
+  .search:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(194,65,12,.08);}
+  .book-list{display:flex; flex-direction:column; gap:10px;}
+  .book-item{
+    background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px;
+    box-shadow:0 3px 12px rgba(35,31,26,.03);
+  }
+  .book-word{display:flex; align-items:center; gap:8px; font-size:21px; font-weight:750; letter-spacing:-.01em;}
+  .mini-speak{
+    appearance:none; border:none; background:#f3ede3; border-radius:7px; cursor:pointer;
+    font-size:12px; padding:3px 7px; color:var(--muted);
+  }
+  .mini-speak:hover{color:var(--accent);}
+  .book-def{margin-top:7px; color:#4a4239; font-size:14.5px; line-height:1.6;}
+  .book-def .p{color:var(--accent); font-weight:700; margin-right:6px; font-size:12.5px;}
+  .book-meta{margin-top:8px; color:var(--muted); font-size:12px; display:flex; gap:10px; flex-wrap:wrap;}
+  .empty{text-align:center; color:var(--muted); padding:60px 10px; font-size:14.5px;}
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed; left:50%; bottom:26px; transform:translate(-50%, 20px);
+    background:#231f1a; color:#fff; padding:11px 18px; border-radius:999px; font-size:13.5px;
+    opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease; z-index:50;
+    max-width:calc(100vw - 40px); text-align:center;
+  }
+  .toast.show{opacity:1; transform:translate(-50%, 0);}
+
+  @media (max-width:520px){
+    body{padding-left:12px; padding-right:12px;}
+    .stats{grid-template-columns:repeat(2,1fr); gap:8px;}
+    .stat{padding:11px 4px; border-radius:13px;}
+    .stat b{font-size:21px;}
+    .stat span{font-size:11px;}
+    .card{padding:26px 18px 22px; border-radius:22px;}
+    .word-line{min-height:96px;}
+    .rate .btn{height:58px; font-size:16px;}
+    #meanings li{font-size:15.5px;}
+    .result-card .emoji{font-size:44px;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none !important; transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 首页 -->
+  <section id="screen-home" class="screen active">
+    <header class="home-head">
+      <div class="brand">VOCAB · 880</div>
+      <h1>单词自测</h1>
+      <p class="sub">颉斌斌阅读 880 高频词 · 一次一个，点一下看释义</p>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><b id="stat-tested">0</b><span>已测</span></div>
+      <div class="stat"><b id="stat-known">0</b><span>认识</span></div>
+      <div class="stat warn"><b id="stat-unknown">0</b><span>生词</span></div>
+      <div class="stat"><b id="stat-left">880</b><span>未测</span></div>
+    </div>
+
+    <div class="panel">
+      <label class="switch">
+        <input type="checkbox" id="opt-shuffle">
+        <span>乱序测试（每轮重新打乱）</span>
+      </label>
+      <div class="actions">
+        <button class="btn primary big" id="btn-all">开始测试 · 全部 <span id="all-count">880</span></button>
+        <div class="row">
+          <button class="btn ghost" id="btn-unknown">只测生词 <span class="badge" id="badge-unknown">0</span></button>
+          <button class="btn ghost" id="btn-untested">只测未测 <span class="badge" id="badge-untested">880</span></button>
+        </div>
+        <button class="btn subtle hidden" id="btn-resume">继续上次 · <span id="resume-progress"></span></button>
+      </div>
+    </div>
+
+    <div class="links">
+      <button class="link" id="btn-book">📕 生词本</button>
+      <button class="link" id="btn-export">导出备份</button>
+      <button class="link" id="btn-import">导入备份</button>
+      <button class="link danger" id="btn-reset">重置进度</button>
+    </div>
+    <p class="tip">记录只保存在当前浏览器；换设备或清理缓存前，请先导出备份。</p>
+  </section>
+
+  <!-- 测试 -->
+  <section id="screen-quiz" class="screen">
+    <header class="quiz-head">
+      <button class="icon-btn" id="btn-quit" title="结束本轮并保留进度">✕</button>
+      <div class="progress-wrap">
+        <div class="progress"><div id="bar"></div></div>
+        <div class="progress-text"><span id="q-count">1 / 880</span><span id="q-mode">全部单词</span></div>
+      </div>
+      <button class="undo-btn" id="btn-undo" disabled title="撤销上一题（退格键）">↩ <span class="undo-label">上一个</span></button>
+    </header>
+
+    <div class="card" id="word-card">
+      <div class="word-line">
+        <h2 id="word">word</h2>
+        <button class="speak" id="btn-speak" title="朗读">🔊</button>
+      </div>
+      <div id="hint" class="hint">空格看释义；释义出来后按 Enter = 认识</div>
+      <div id="meaning-box" class="meaning-box hidden">
+        <div class="pos" id="pos"></div>
+        <ul id="meanings"></ul>
+        <a id="online-link" class="online" target="_blank" rel="noopener">在线词典 ↗</a>
+      </div>
+    </div>
+
+    <div class="rate">
+      <button class="btn unknown" id="btn-wrong"><span class="k">1</span>不认识</button>
+      <button class="btn known" id="btn-right"><span class="k">2</span>认识</button>
+    </div>
+    <p class="kbd-tip">空格：看释义 · Enter：看释义 / 认识 · 1：不认识 · 2：认识 · 退格：撤回</p>
+  </section>
+
+  <!-- 结果 -->
+  <section id="screen-result" class="screen">
+    <div class="result-card">
+      <div class="emoji" id="res-emoji">🎉</div>
+      <h1 id="res-title">本轮完成</h1>
+      <p class="sub" id="res-sub"></p>
+      <div class="stats">
+        <div class="stat"><b id="res-total">0</b><span>本轮</span></div>
+        <div class="stat"><b id="res-known">0</b><span>认识</span></div>
+        <div class="stat warn"><b id="res-unknown">0</b><span>不认识</span></div>
+        <div class="stat"><b id="res-acc">0%</b><span>正确率</span></div>
+      </div>
+      <div class="panel" id="res-unknown-box">
+        <h3>本轮不认识的单词</h3>
+        <div id="res-unknown-list" class="chips"></div>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="btn-retry-wrong">再测本轮错词</button>
+        <div class="row">
+          <button class="btn ghost" id="btn-book2">生词本</button>
+          <button class="btn ghost" id="btn-home2">返回首页</button>
+        </div>
+        <button class="undo-link hidden" id="btn-undo-result">↩ 撤销最后一题，返回修改</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 生词本 -->
+  <section id="screen-book" class="screen">
+    <header class="page-head">
+      <button class="icon-btn" id="btn-book-home" title="返回">←</button>
+      <h1>生词本 <span id="book-count" class="count"></span></h1>
+    </header>
+    <div class="book-tools">
+      <input id="book-search" class="search" type="search" placeholder="搜索生词…">
+      <div class="row">
+        <button class="btn primary sm" id="btn-book-test">只测这些词</button>
+        <button class="btn ghost sm" id="btn-export-unknown">导出单词</button>
+        <button class="btn ghost sm" id="btn-export-unknown-def">导出释义</button>
+      </div>
+    </div>
+    <div id="book-list" class="book-list"></div>
+    <div id="book-empty" class="empty hidden">还没有生词，去测一轮吧。</div>
+  </section>
+
+</div>
+<input type="file" id="file-import" accept="application/json,.json" hidden>
+
+<script>
+const WORDS = ["state","suggest","benefit","require","issue","measure","increase","support","promote","capital","economic","financial","individual","define","argue","effort","impact","avoid","demand","practice","raise","consider","increasingly","involve","produce","boost","decline","ensure","trend","appear","approach","concern","generation","mean","reform","remain","share","application","competition","complete","crisis","decade","effect","federal","offer","opportunity","policy","record","sign","available","management","note","overall","potential","present","pressure","response","address","capacity","identify","program","requirement","solution","authority","commission","consequence","encourage","figure","generate","political","profit","significant","situation","specific","strategy","affect","annual","cite","complex","critical","executive","factor","impose","investment","labor","level","negative","official","particularly","preserve","president","prospect","rate","receive","recent","regulation","revenue","secure","status","stress","struggle","access","association","bill","claim","community","conduct","current","digital","employee","field","form","indicate","legal","obtain","performance","progress","purpose","reflect","responsibility","reveal","reward","statement","temporary","threaten","burden","costly","despite","dismiss","estimate","existing","extra","feature","guarantee","illustrate","indeed","innovation","material","prevent","propose","ruling","service","standard","supply","trap","well-being","advance","attempt","board","characteristic","commercial","conclude","conflict","congress","construction","controversy","corporate","criticism","degree","effective","eliminate","enhance","essential","expectation","expert","gap","ideal","incentive","institution","invest","judge","maintain","medical","object","participant","position","positive","primary","procedure","production","professional","reality","remove","replace","represent","respond","restore","sensitive","serve","strength","supportive","vision","academic","acknowledge","complaint","concept","connection","conservative","content","course","cover","critic","debate","deny","ease","efficiency","emerge","excessive","favor","firm","flexibility","giant","handle","hire","image","inequality","inevitable","infer","inspire","invention","investigation","justice","leading","legislation","mechanism","necessity","outdated","popularity","previous","provision","regulate","reputation","resource","review","security","seek","sense","separate","signal","spread","staff","structure","subject","substantial","sustainable","switch","thrive","tolerant","tough","transform","treat","version","analyze","argument","asset","certainty","concerned","conservation","consume","cooperation","core","creativity","crucial","democratic","display","editor","elite","emotional","emphasize","era","extend","hinder","immune","infrastructure","institute","interaction","landscape","latest","massive","meanwhile","opposition","organization","physical","powerful","preference","priority","prompt","prosperity","publication","reliable","resident","restrict","rival","roughly","shift","source","species","sufficient","technological","tolerance","track","underestimate","undermine","upgrade","variety","accelerate","acceptable","advocate","agency","apply","assume","attractive","audience","cautious","challenging","character","comment","constant","controversial","corporation","court","crash","curb","demonstrate","dispute","enforce","entirely","expand","experiment","fairly","foster","highlight","historical","ignore","illegal","implication","inadequate","insurance","intellectual","justified","justify","lasting","launch","lifestyle","misleading","moral","neglect","norm","objective","observe","optimistic","pattern","peer","phenomenon","politician","principle","psychology","random","recognition","regulator","relatively","reliance","reminder","representative","revolution","routine","safeguard","scale","scholar","shortage","significance","skeptical","stable","survive","trait","trial","vulnerable","widespread","workforce","account","administration","adopt","affordable","alternative","ambiguous","announce","apparently","appreciation","approval","arrangement","assess","automation","availability","awareness","bias","budget","compromise","contract","convey","debt","desperate","device","durable","element","embrace","establish","evade","exhibit","express","facilitate","finance","flawed","forecast","fundamental","funding","humanity","imply","indifference","inflation","inherent","lobby","loyal","mandate","mental","merely","modest","motivate","occupy","option","outcome","overlook","participation","percentage","personality","perspective","practical","precisely","privacy","psychological","qualified","reasonable","recommend","recovery","recruit","reduction","region","responsible","retire","rigid","royal","ruin","screen","shareholder","skepticism","somehow","spark","sponsor","subtle","supporter","suspect","tension","threshold","trivial","unconscious","uniform","unique","unjustified","urgency","violate","visual","voluntary","absorb","acquisition","adapt","admit","alliance","anticipate","arouse","aspect","assistant","chronic","citizen","classify","collaboration","collapse","collective","comprehensive","concrete","conscious","constraint","consumption","correlation","counterpart","credit","customer","decent","deliberately","desirable","detect","determine","dilemma","domestic","dominate","endeavor","engagement","entrepreneur","exchange","expose","fierce","grant","grievance","hit","import","indicator","intensify","interference","interpersonal","legacy","legitimate","liberal","luxury","occur","operate","oppose","otherwise","pace","paradox","permanent","permission","pledge","predecessor","premise","prestige","prioritize","privilege","productive","profound","prominent","promising","prone","proportion","provoke","range","rare","recall","recession","reflection","reinforce","release","relieve","religious","reluctant","remarkable","render","resistance","respondent","restriction","retain","revise","revive","ritual","rural","sanction","satisfy","scene","scrap","sensible","sentiment","shrink","simplify","sophisticated","split","stake","stock","strain","subsequent","subsidise","subsidy","suit","suitable","surface","sympathetic","taxpayer","tendency","thorny","timber","trace","traffic","trigger","underline","unfortunately","unnecessary","unrealistic","unreasonable","virtual","wave","weather","yield","accompany","accuracy","adolescence","affair","ambition","appropriate","associate","authorize","await","bargain","bear","capture","celebrity","charge","classical","coalition","combat","combine","commitment","compensation","competitive","complicated","conscience","consolidate","constitution","contrast","contribution","conventional","criticize","cultivate","curiosity","deliver","depression","description","desired","destructive","deteriorate","directly","discontinue","dismissal","district","dominant","dramatic","due","equality","ethical","evolution","exaggerate","exclude","exempt","facility","file","frequently","frustration","fulfill","genetic","governance","hostility","immigrant","implement","impression","influential","intelligence","literacy","manufacturing","minimal","minister","mixed","motive","multiple","novel","overturn","panel","parallel","peak","penalty","perceive","perception","possible","predatory","prejudice","prevailing","prior","progressive","promotion","proposal","prudent","rarely","realistic","rebellious","reference","regime","regional","register","resentment","resistant","restoration","restraint","reverse","reviewer","revival","revolutionary","satisfaction","senate","sensitivity","setting","signature","skip","sole","squeeze","stabilize","stereotype","stimulus","strike","stylish","sustain","sustainability","tackle","tactic","transition","trash","triumph","ultimately","unfavorable","unreliable","unworthy","urge","vacancy","vague","vanish","verbal","verify","victim","virtue","vital","vivid","withdrawal","absence","absurd","abundant","accomplish","adequately","adverse","aggravate","aggressive","alleviate","alongside","alter","arbitrary","arise","artificial","artistic","assign","assimilate","assumption","auction","awaken","back","behavioral","bid","burdensome","circuit","circulation","circumstance","cognitive","comparison","compensate","compliance","conceive","concentrate","concentration","conceptual","confirm","consent","consequently","considerable","constitute","constrain","contemplate","contemptuous","contradictory","convert","convince","correlate","count","decrease","dedicated","election","eligible","embarrassing","employment","enlightening","entertaining","enthusiastic","epidemic","equivalent","erase","evaluate","exception","exclusive","exemplify","expansion","expenditure","expense","explanation","explicitly","extensive","extent","external","fantasy","fate","favourable","fiction","find","flaw","fortune","foundation","fragile","genuine","guard","guideline","hamper","headline","heated","hence","household","idealize","ideology","imagination","imitate","impractical","impressive","incur","indirect","infuse","initially","initiative","innocent","insecurity","instant","instruct","intellect","intend","internal","intervene","intuitive","legislature","lengthy","lessen","lever","levy","likewise","magnify","maximise","medium","membership","memorize","mindset","mirror","misguide","momentum","monetary","monopoly","mood","moreover","nasty","nationwide","obscure","obstacle","occupation","odd","outweigh","overestimate","overwhelm","ownership","panic","passionate","patent","pension","permit","perpetuate","potentially"];
+const DICT = {"state":["n./v.","状态","状况","国家","州","政府","陈述","声明"],"suggest":["v.","建议","提议","暗示","表明"],"benefit":["n./v.","益处","好处","受益","得益","津贴","福利"],"require":["v.","需要","要求","规定"],"issue":["n./v.","问题","议题","发行","发布","发放","发给"],"measure":["n./v.","措施","办法","测量","衡量","尺寸","量度"],"increase":["v./n.","增加","增长","提高","增长量","增幅"],"support":["v./n.","支持","拥护","支撑","承受","赡养","供养"],"promote":["v.","促进","推动","提升","晋升","宣传","推销"],"capital":["n./adj.","资本","资金","首都","省会","大写字母","主要的","大写的"],"economic":["adj.","经济的","经济上的","有利可图的","合算的"],"financial":["adj.","财政的","金融的","财务的"],"individual":["n./adj.","个人","个体","个别的","单独的","独特的"],"define":["v.","定义","界定","明确","规定","阐明"],"argue":["v.","争论","争吵","主张","论证","辩称"],"effort":["n.","努力","尽力","尝试","努力的成果"],"impact":["n./v.","影响","作用","冲击","撞击","对…产生影响"],"avoid":["v.","避免","防止","躲开","回避"],"demand":["n./v.","需求","需要","要求","强烈要求"],"practice":["n./v.","实践","练习","做法","惯例","从事","执业"],"raise":["v./n.","提高","增加","举起","抬起","筹集","募捐","加薪"],"consider":["v.","考虑","思考","认为","把…看作"],"increasingly":["adv.","越来越","日益"],"involve":["v.","涉及","牵涉","包含","需要","使参与"],"produce":["v./n.","生产","制造","产生","引起","农产品"],"boost":["v./n.","促进","提高","推动","增强","增长"],"decline":["v./n.","下降","减少","衰退","衰落","拒绝","婉拒"],"ensure":["v.","确保","保证","保护","使安全"],"trend":["n./v.","趋势","动向","潮流","风尚","趋向","倾向"],"appear":["v.","出现","显现","似乎","看来","演出","露面"],"approach":["n./v.","方法","途径","接近","靠近","着手处理"],"concern":["n./v.","担心","忧虑","关心","关切","涉及","与…有关"],"generation":["n.","一代人","世代","产生","生成"],"mean":["v./adj./n.","意思是","意味着","打算","意欲","吝啬的","刻薄的","平均值"],"reform":["n./v.","改革","改良","改造","革新"],"remain":["v.","仍然是","保持","剩下","留下","留待","尚须"],"share":["v./n.","分享","共享","分担","共同承担","份额","股份"],"application":["n.","申请","申请书","应用","运用","用途"],"competition":["n.","竞争","角逐","比赛","竞赛"],"complete":["adj./v.","完整的","全部的","完成","结束","彻底的"],"crisis":["n.","危机","危急时刻","转折点"],"decade":["n.","十年","十年期"],"effect":["n./v.","影响","效果","作用","结果","使发生","实现"],"federal":["adj.","联邦的","联邦制的","联盟的"],"offer":["v./n.","提供","给予","提议","建议","报价","出价"],"opportunity":["n.","机会","时机"],"policy":["n.","政策","方针","保险单"],"record":["n./v.","记录","记载","唱片","纪录","录制"],"sign":["n./v.","标志","迹象","符号","记号","签名","签署"],"available":["adj.","可获得的","可用的","有空的","空闲的"],"management":["n.","管理","经营","管理层","资方"],"note":["n./v.","笔记","记录","便条","短信","注意","留意","指出","提到"],"overall":["adj./adv.","总体的","全面的","总体上","总的来说"],"potential":["adj./n.","潜在的","可能的","潜力","潜能"],"present":["adj./n./v.","现在的","目前的","出席的","在场的","礼物","呈现","提出"],"pressure":["n./v.","压力","压强","压迫","催促","施加压力"],"response":["n.","回答","答复","反应","响应"],"address":["n./v.","地址","住址","演说","讲话","处理","解决","称呼"],"capacity":["n.","能力","才能","容量","容积","产量","生产力"],"identify":["v.","识别","辨认","确定","找出","认同","把…等同于"],"program":["n./v.","计划","方案","节目","程序","为…编制程序"],"requirement":["n.","要求","必要条件","需要","需求"],"solution":["n.","解决办法","答案","溶液"],"authority":["n.","权力","职权","当局","官方","权威","专家"],"commission":["n./v.","委员会","佣金","回扣","委托","委任"],"consequence":["n.","结果","后果","重要性"],"encourage":["v.","鼓励","激励","促进","助长"],"figure":["n./v.","数字","数目","人物","身材","体形","认为","估计"],"generate":["v.","产生","引起","生成","发（电）"],"political":["adj.","政治的","政党的"],"profit":["n./v.","利润","收益","获益","获利"],"significant":["adj.","重要的","显著的","有意义的","意味深长的"],"situation":["n.","情况","形势","位置","地点"],"specific":["adj.","具体的","明确的","特定的","特有的"],"strategy":["n.","策略","战略","计划","方案"],"affect":["v.","影响","作用于","感动","感染"],"annual":["adj./n.","每年的","年度的","年刊","年鉴","一年生植物"],"cite":["v.","引用","引证","举例","提及","传唤","表彰"],"complex":["adj./n.","复杂的","难懂的","综合体","建筑群","情结"],"critical":["adj.","关键的","重要的","批评的","批判的","危急的","危险的"],"executive":["n./adj.","主管","经理","行政部门","执行的","行政的"],"factor":["n./v.","因素","要素","因子","系数","把…分解为因子"],"impose":["v.","强加","把…强加于","征收（税等）","打扰","麻烦"],"investment":["n.","投资","投资额","投入","投入物"],"labor":["n./v.","劳动","工作","劳动力","工人","努力","苦干"],"level":["n./adj./v.","水平","程度","层次","级别","平的","水平的","使平等","夷平"],"negative":["adj./n.","负面的","消极的","否定的","阴性","负数"],"official":["n./adj.","官员","公务员","官方的","正式的","公务的"],"particularly":["adv.","特别","尤其"],"preserve":["v./n.","保护","保存","维持","保持","保护区","果酱"],"president":["n.","总统","主席","校长","行长","总裁"],"prospect":["n./v.","前景","可能性","希望","期望","勘探","寻找"],"rate":["n./v.","比率","速度","价格","费用","评价","评估"],"receive":["v.","收到","接到","接待","接见","接受","承认"],"recent":["adj.","最近的","近来的"],"regulation":["n.","规章","条例","管理","控制","调节"],"revenue":["n.","收入","收益","税收","岁入"],"secure":["adj./v.","安全的","可靠的","牢固的","稳固的","获得","取得","使安全","保护"],"status":["n.","地位","身份","状况","状态"],"stress":["n./v.","压力","紧张","强调","重要性","着重"],"struggle":["v./n.","奋斗","努力","挣扎","搏斗","斗争","难事"],"access":["n./v.","通道","入口","使用权","机会","访问","存取","进入","获取"],"association":["n.","协会","社团","关联","联系","交往","合伙"],"bill":["n./v.","账单","账目","议案","法案","钞票","开账单","收费"],"claim":["v./n.","声称","断言","索取","认领","要求","主张","索赔"],"community":["n.","社区","社会","群体","团体","共同体"],"conduct":["v./n.","实施","进行","引导","带领","行为","举止","传导"],"current":["adj./n.","当前的","现行的","流通的","水流","电流","潮流","趋势"],"digital":["adj.","数字的","数码的","手指的"],"employee":["n.","雇员","员工"],"field":["n./v.","田地","牧场","领域","范围","场地","运动场","现场","实地"],"form":["n./v.","形式","种类","表格","表单","形成","构成","组成"],"indicate":["v.","表明","显示","指示","指出","暗示"],"legal":["adj.","法律的","合法的","法定的"],"obtain":["v.","获得","取得","（规则、习俗）存在","流行"],"performance":["n.","表现","成绩","表演","演出","性能","效能"],"progress":["n./v.","进步","进展","前进","行进","推进","促进"],"purpose":["n.","目的","意图","用途","作用","决心","意志"],"reflect":["v.","反映","显示","反射","映照","思考","反省"],"responsibility":["n.","责任","职责","责任心","职责感"],"reveal":["v.","揭示","揭露","显示","露出","透露","泄露"],"reward":["n./v.","奖励","报酬","回报","报答","奖赏","给予报酬"],"statement":["n.","声明","陈述","报表","结算单","表达","表现"],"temporary":["adj.","暂时的","临时的"],"threaten":["v.","威胁","恐吓","危及","对…构成威胁"],"burden":["n./v.","负担","重担","责任","义务","使负重担","烦扰"],"costly":["adj.","昂贵的","代价高的","造成损失的"],"despite":["prep.","尽管","不管"],"dismiss":["v.","解雇","开除","驳回","不予考虑","解散","遣散"],"estimate":["v./n.","估计","估算","评价","判断","预算"],"existing":["adj.","现有的","现存的"],"extra":["adj./n./adv.","额外的","附加的","额外的东西","附加费","特别地","额外地"],"feature":["n./v.","特征","特点","特色","特色节目","以…为特色","由…主演"],"guarantee":["v./n.","保证","担保","确保","担保品质","保修单","担保物"],"illustrate":["v.","说明","阐明","给…加插图","表明","显示"],"indeed":["adv.","确实","实在","实际上","事实上","（表示惊讶）真的"],"innovation":["n.","创新","革新","新方法","新事物"],"material":["n./adj.","材料","原料","资料","素材","物质的","实体的","重要的"],"prevent":["v.","阻止","防止","预防","避免"],"propose":["v.","提议","建议","打算","计划","求婚"],"ruling":["n./adj.","裁决","裁定","统治的","支配的","主要的"],"service":["n./v.","服务","效劳","公共设施","业务","维修","保养","服役"],"standard":["n./adj.","标准","水准","规格","规范","标准的","普通的"],"supply":["n./v.","供应","供给","供应量","储备","提供"],"trap":["n./v.","陷阱","圈套","困境","牢笼","使陷入困境","诱捕"],"well-being":["n.","幸福","福祉","健康","安康"],"advance":["v./n./adj.","前进","推进","促进","发展","提前的","预先的","进步","进展"],"attempt":["v./n.","尝试","试图","企图","努力"],"board":["n./v.","董事会","委员会","木板","板","甲板","船舷","上（船、车、飞机）"],"characteristic":["n./adj.","特征","特点","特色","典型的","特有的"],"commercial":["adj./n.","商业的","商务的","商业化的","广告"],"conclude":["v.","得出结论","断定","结束","终止","缔结","达成"],"conflict":["n./v.","冲突","矛盾","战斗","争斗","抵触","不一致"],"congress":["n.","国会","议会","代表大会","会议"],"construction":["n.","建造","建设","建筑物","构造","结构","意义"],"controversy":["n.","争论","争议","争议事件"],"corporate":["adj.","公司的","企业的","共同的","全体的"],"criticism":["n.","批评","批判","评论","评论文章"],"degree":["n.","程度","度数","学位","度","等级"],"effective":["adj.","有效的","起作用的","生效的","实际的"],"eliminate":["v.","消除","排除","淘汰","排除出局"],"enhance":["v.","提高","增强","改善","增进"],"essential":["adj./n.","必要的","必不可少的","本质的","基本的","要素","必需品"],"expectation":["n.","期望","期待","预期","预料"],"expert":["n./adj.","专家","行家","熟练的","专家的"],"gap":["n.","差距","隔阂","缺口","裂缝","空白","间隔"],"ideal":["adj./n.","理想的","完美的","理想","典范"],"incentive":["n.","激励","刺激","奖励","鼓励措施"],"institution":["n.","机构","团体","制度","惯例","建立","设立"],"invest":["v.","投资","投入","授予","赋予"],"judge":["n./v.","法官","审判员","裁判","评委","判断","评判","审判","审理"],"maintain":["v.","维持","保持","维修","保养","坚持","主张","供养","扶养"],"medical":["adj./n.","医学的","医疗的","内科的","体格检查"],"object":["n./v.","物体","物品","目标","对象","宾语","反对","不赞成"],"participant":["n.","参与者","参加者"],"position":["n./v.","位置","方位","职位","职务","态度","立场","安置","使处于"],"positive":["adj.","积极的","正面的","肯定的","确信的","正的","阳性的"],"primary":["adj./n.","主要的","首要的","初级的","初等的","初选","初选会"],"procedure":["n.","程序","步骤","手续","流程"],"production":["n.","生产","制造","产量","产出","作品","上演"],"professional":["adj./n.","职业的","专业的","从事专门职业的","专业人员","职业选手"],"reality":["n.","现实","实际情况","真实"],"remove":["v.","移除","去掉","搬走","开除"],"replace":["v.","替换","取代","更换"],"represent":["v.","代表","表示","象征","描绘"],"respond":["v.","回应","回答","作出反应"],"restore":["v.","恢复","修复","归还"],"sensitive":["adj.","敏感的","灵敏的","体贴的","易受伤害的"],"serve":["v.","服务","供职","提供","招待"],"strength":["n.","力量","强度","长处","实力"],"supportive":["adj.","支持的","给予帮助的","鼓励的"],"vision":["n.","视力","视野","愿景","远见"],"academic":["adj./n.","学术的","学校的","学院的","大学教师","学者"],"acknowledge":["v.","承认","认可","答谢","告知收到"],"complaint":["n.","抱怨","投诉","不满","疾病"],"concept":["n.","概念","观念","想法"],"connection":["n.","联系","连接","关系","人脉"],"conservative":["adj./n.","保守的","守旧的","谨慎的","保守派","保守的人"],"content":["n./adj./v.","内容","目录","容量","满足的","满意的","使满足"],"course":["n.","课程","过程","路线","一道菜"],"cover":["v./n.","覆盖","涉及","报道","足以支付","封面","盖子","掩护"],"critic":["n.","批评家","评论家","批评者"],"debate":["n./v.","辩论","争论","讨论"],"deny":["v.","否认","拒绝给予","拒绝"],"ease":["n./v.","容易","舒适","安逸","减轻","缓解","放松"],"efficiency":["n.","效率","效能","功效"],"emerge":["v.","出现","浮现","显露","兴起"],"excessive":["adj.","过度的","过分的","极度的"],"favor":["n./v.","恩惠","帮助","赞成","偏爱","有利于"],"firm":["adj./n.","坚定的","结实的","稳固的","公司","商行"],"flexibility":["n.","灵活性","弹性","柔韧性"],"giant":["adj./n.","巨大的","大型的","巨人","巨头"],"handle":["v./n.","处理","操作","应付","触摸","把手","柄"],"hire":["v./n.","雇用","租用","租金"],"image":["n.","形象","图像","印象","影像"],"inequality":["n.","不平等","不均等","不等式"],"inevitable":["adj.","不可避免的","必然的"],"infer":["v.","推断","推论","推理"],"inspire":["v.","激励","鼓舞","启发","激起"],"invention":["n.","发明","发明物","创造力"],"investigation":["n.","调查","研究","侦查"],"justice":["n.","正义","公正","司法","法官"],"leading":["adj.","领先的","主要的","最重要的"],"legislation":["n.","立法","法规","法律"],"mechanism":["n.","机制","机械装置","方法","机构"],"necessity":["n.","必要性","需要","必需品"],"outdated":["adj.","过时的","陈旧的","落伍的"],"popularity":["n.","流行","受欢迎","普及"],"previous":["adj.","以前的","先前的","上一个的"],"provision":["n.","提供","规定","条款","准备"],"regulate":["v.","管理","控制","调节","规范"],"reputation":["n.","名誉","名声","声望"],"resource":["n.","资源","财力","办法","资料"],"review":["n./v.","回顾","评论","审查","复习"],"security":["n.","安全","保障","治安","证券"],"seek":["v.","寻找","寻求","试图","追求"],"sense":["n./v.","感觉","意识","意义","理智","感觉到","意识到"],"separate":["v./adj.","分开","分离","区分","单独的","分开的"],"signal":["n./v.","信号","标志","暗示","发信号","示意","表明"],"spread":["v./n.","传播","散布","展开","涂抹","蔓延","范围"],"staff":["n./v.","员工","全体职员","参谋","配备职员"],"structure":["n./v.","结构","构造","建筑物","组织","构建"],"subject":["n./adj./v.","主题","科目","研究对象","易受影响的","服从的","使遭受"],"substantial":["adj.","大量的","实质的","坚固的","重要的"],"sustainable":["adj.","可持续的","可维持的","能承受的"],"switch":["n./v.","开关","转换","转变","切换","调换"],"thrive":["v.","繁荣","兴旺","茁壮成长"],"tolerant":["adj.","宽容的","容忍的","有耐受性的"],"tough":["adj.","艰难的","强硬的","坚韧的","棘手的"],"transform":["v.","转变","改变","改造","使变形"],"treat":["v./n.","对待","治疗","处理","款待","乐事"],"version":["n.","版本","说法","译本","改编本"],"analyze":["v.","分析","解析","剖析"],"argument":["n.","论点","争论","理由","论据"],"asset":["n.","资产","财富","有用的东西","优点"],"certainty":["n.","确定性","确实","必然的事"],"concerned":["adj.","担心的","关注的","有关的"],"conservation":["n.","保护","保存","节约","守恒"],"consume":["v.","消耗","消费","吃喝","吞噬"],"cooperation":["n.","合作","协作","配合"],"core":["n./adj.","核心","要点","果核","核心的","主要的"],"creativity":["n.","创造力","创造性","创意"],"crucial":["adj.","至关重要的","关键的","决定性的"],"democratic":["adj.","民主的","民主制的","大众的"],"display":["v./n.","展示","陈列","显示","展览","显示器"],"editor":["n.","编辑","主编","剪辑师"],"elite":["n./adj.","精英","上层人士","精英的","卓越的"],"emotional":["adj.","情感的","情绪的","易动感情的"],"emphasize":["v.","强调","着重","重视"],"era":["n.","时代","年代","纪元"],"extend":["v.","延伸","扩展","延长","给予"],"hinder":["v.","阻碍","妨碍","阻止"],"immune":["adj.","免疫的","免除的","不受影响的"],"infrastructure":["n.","基础设施","基础建设","基础结构"],"institute":["n./v.","研究所","学院","协会","建立","设立","制定"],"interaction":["n.","互动","相互作用","交流"],"landscape":["n.","风景","景观","地形","局面"],"latest":["adj.","最新的","最近的","最晚的"],"massive":["adj.","巨大的","大量的","大规模的"],"meanwhile":["adv./n.","同时","在此期间","其间"],"opposition":["n.","反对","对立","反对派","对抗"],"organization":["n.","组织","机构","安排","条理"],"physical":["adj.","身体的","物质的","物理的","实物的"],"powerful":["adj.","强大的","有影响力的","有力的"],"preference":["n.","偏好","优先","偏爱","优先权"],"priority":["n.","优先","优先事项","重点"],"prompt":["adj./v./n.","迅速的","及时的","促使","提示","提醒","提词"],"prosperity":["n.","繁荣","兴旺","成功"],"publication":["n.","出版","出版物","发表"],"reliable":["adj.","可靠的","可信的","靠得住的"],"resident":["n./adj.","居民","住户","住院医生","居住的","常驻的"],"restrict":["v.","限制","约束","限定"],"rival":["n./adj./v.","竞争对手","对手","竞争的","对立的","与…竞争","比得上"],"roughly":["adv.","大致","大约","粗略地","粗暴地"],"shift":["n./v.","转变","轮班","移动","转移","改变","转换"],"source":["n./v.","来源","源头","消息来源","获得","采购"],"species":["n.","物种","种类","品种"],"sufficient":["adj.","足够的","充分的","充足的"],"technological":["adj.","技术的","科技的","工艺的"],"tolerance":["n.","容忍","宽容","耐受性","公差"],"track":["n./v.","轨道","小路","踪迹","跑道","追踪","跟踪","记录"],"underestimate":["v.","低估","轻视","估计不足"],"undermine":["v.","削弱","破坏","暗中损害"],"upgrade":["v./n.","升级","提升","改进"],"variety":["n.","多样性","种类","变化","品种"],"accelerate":["v.","加速","加快","促进"],"acceptable":["adj.","可接受的","令人满意的","合意的"],"advocate":["v./n.","提倡","主张","拥护","提倡者","拥护者","律师"],"agency":["n.","机构","代理处","作用","媒介"],"apply":["v.","申请","应用","适用","涂抹"],"assume":["v.","假定","认为","承担","呈现"],"attractive":["adj.","有吸引力的","迷人的","有魅力的"],"audience":["n.","观众","听众","读者","受众"],"cautious":["adj.","谨慎的","小心的","慎重的"],"challenging":["adj.","有挑战性的","困难的","考验人的"],"character":["n.","性格","品质","角色","字符"],"comment":["n./v.","评论","意见","注释","发表意见"],"constant":["adj./n.","不断的","持续的","恒定的","常数","常量"],"controversial":["adj.","有争议的","引起争论的"],"corporation":["n.","公司","企业","法人团体"],"court":["n./v.","法院","法庭","球场","宫廷","追求","招致"],"crash":["v./n.","碰撞","坠毁","崩溃","破产"],"curb":["v./n.","控制","抑制","限制","路缘","约束"],"demonstrate":["v.","证明","演示","示范","表明"],"dispute":["n./v.","争端","纠纷","争论","质疑","争夺"],"enforce":["v.","执行","实施","强制","迫使"],"entirely":["adv.","完全地","全部地","彻底地"],"expand":["v.","扩大","扩张","扩展","膨胀"],"experiment":["n./v.","实验","试验","尝试","做实验"],"fairly":["adv.","相当","公平地","公正地"],"foster":["v./adj.","培养","促进","鼓励","收养","收养的"],"highlight":["v./n.","强调","突出","使显著","最精彩的部分","亮点"],"historical":["adj.","历史的","历史上的","有关历史的"],"ignore":["v.","忽视","不理睬","忽略"],"illegal":["adj.","非法的","违法的","不合规的"],"implication":["n.","含义","暗示","影响","牵连"],"inadequate":["adj.","不足的","不充分的","不合格的"],"insurance":["n.","保险","保险费","保障"],"intellectual":["adj./n.","智力的","知识的","理智的","知识分子","脑力劳动者"],"justified":["adj.","有正当理由的","合理的","情有可原的"],"justify":["v.","证明…正当","为…辩护","说明…有理"],"lasting":["adj.","持久的","长期的","耐久的"],"launch":["v./n.","发射","发起","推出","开始","发布"],"lifestyle":["n.","生活方式","生活风格"],"misleading":["adj.","误导的","使人误解的","欺骗性的"],"moral":["adj./n.","道德的","道义上的","有道德的","道德","寓意"],"neglect":["v./n.","忽视","忽略","疏忽","无人照管"],"norm":["n.","规范","准则","常态","标准"],"objective":["n./adj.","目标","目的","客观的","公正的","真实的"],"observe":["v.","观察","注意到","遵守","评论"],"optimistic":["adj.","乐观的","乐观主义的"],"pattern":["n./v.","模式","图案","规律","范例","仿制","构成图案"],"peer":["n./v.","同龄人","同辈","同行","凝视","仔细看"],"phenomenon":["n.","现象","奇迹","非凡的人"],"politician":["n.","政治家","政客"],"principle":["n.","原则","原理","准则","道义"],"psychology":["n.","心理学","心理","心理特征"],"random":["adj.","随机的","随意的","任意的"],"recognition":["n.","认可","承认","识别","赏识"],"regulator":["n.","监管机构","调节器","管理者"],"relatively":["adv.","相对地","比较地","相当地"],"reliance":["n.","依赖","依靠","信赖"],"reminder":["n.","提醒","提示信","催办单"],"representative":["n./adj.","代表","代理人","典型的","有代表性的"],"revolution":["n.","革命","变革","旋转"],"routine":["n./adj.","常规","惯例","例行的","日常的"],"safeguard":["v./n.","保护","维护","保障措施","防护装置"],"scale":["n./v.","规模","范围","比例","刻度"],"scholar":["n.","学者","奖学金获得者","有学问的人"],"shortage":["n.","短缺","不足","缺乏"],"significance":["n.","重要性","意义","显著性"],"skeptical":["adj.","怀疑的","持怀疑态度的","不轻信的"],"stable":["adj./n.","稳定的","安定的","牢固的","马厩"],"survive":["v.","幸存","存活","挺过","比…活得长"],"trait":["n.","特征","特点","品质"],"trial":["n.","试验","审判","考验"],"vulnerable":["adj.","脆弱的","易受伤害的","易受攻击的"],"widespread":["adj.","广泛的","普遍的","分布广的"],"workforce":["n.","劳动力","员工总数","劳动人口"],"account":["n./v.","账户","账目","描述","解释"],"administration":["n.","管理","行政","政府","任期"],"adopt":["v.","采用","采纳","收养","正式通过"],"affordable":["adj.","负担得起的","价格合理的"],"alternative":["n./adj.","替代方案","选择","可供替代的","另类的"],"ambiguous":["adj.","模糊的","有歧义的","含糊不清的"],"announce":["v.","宣布","声明","播报"],"apparently":["adv.","显然","似乎","据说"],"appreciation":["n.","感激","欣赏","理解","增值"],"approval":["n.","批准","同意","认可"],"arrangement":["n.","安排","布置","协议","整理"],"assess":["v.","评估","评价","估价"],"automation":["n.","自动化","自动操作"],"availability":["n.","可用性","可获得性","有效性"],"awareness":["n.","意识","认识","警觉"],"bias":["n./v.","偏见","偏向","使有偏见"],"budget":["n./v./adj.","预算","编制预算","廉价的"],"compromise":["n./v.","妥协","折中","损害","危及"],"contract":["n./v.","合同","契约","收缩","感染"],"convey":["v.","传达","传递","运送"],"debt":["n.","债务","欠款","恩情"],"desperate":["adj.","绝望的","孤注一掷的","极需要的"],"device":["n.","装置","设备","手段","策略"],"durable":["adj.","耐用的","持久的","牢固的"],"element":["n.","元素","要素","成分","基本原理"],"embrace":["v./n.","拥抱","欣然接受","采纳","包含"],"establish":["v.","建立","创立","确立","证实"],"evade":["v.","逃避","规避","躲避"],"exhibit":["v./n.","展示","展览","表现出","展品"],"express":["v./adj./n.","表达","快速的","明确的","快车"],"facilitate":["v.","促进","使便利","推动"],"finance":["n./v.","财政","金融","资金","为…提供资金"],"flawed":["adj.","有缺陷的","有瑕疵的","错误的"],"forecast":["n./v.","预测","预报","预告"],"fundamental":["adj./n.","基本的","根本的","基础的","基本原则"],"funding":["n.","资金","拨款","经费"],"humanity":["n.","人类","人性","人道","人文学科"],"imply":["v.","暗示","意味着","含有…的意思"],"indifference":["n.","冷漠","漠不关心","无动于衷"],"inflation":["n.","通货膨胀","膨胀","充气"],"inherent":["adj.","固有的","内在的","与生俱来的"],"lobby":["n./v.","大厅","游说团体","游说","游说议员"],"loyal":["adj.","忠诚的","忠实的","可靠的"],"mandate":["n./v.","授权","指令","任期","强制执行"],"mental":["adj.","精神的","心理的","智力的"],"merely":["adv.","仅仅","只不过","只是"],"modest":["adj.","谦虚的","适度的","朴素的","不大的"],"motivate":["v.","激励","激发","成为…的动机"],"occupy":["v.","占据","占用","占领","使忙碌"],"option":["n.","选择","选项","选择权","选修课"],"outcome":["n.","结果","成果","结局"],"overlook":["v.","忽略","忽视","俯瞰","宽恕"],"participation":["n.","参与","参加","分享"],"percentage":["n.","百分比","比例","百分率"],"personality":["n.","个性","人格","名人","魅力"],"perspective":["n.","观点","视角","透视法","远见"],"practical":["adj.","实际的","实用的","可行的"],"precisely":["adv.","精确地","确切地","正是"],"privacy":["n.","隐私","私密","独处"],"psychological":["adj.","心理的","心理学的","精神上的"],"qualified":["adj.","合格的","有资格的","胜任的","有限度的"],"reasonable":["adj.","合理的","明智的","公道的"],"recommend":["v.","推荐","建议","劝告"],"recovery":["n.","恢复","康复","复苏","找回"],"recruit":["v./n.","招募","招聘","新兵","新成员"],"reduction":["n.","减少","降低","折扣","简化"],"region":["n.","地区","区域","领域"],"responsible":["adj.","负责的","有责任的","可靠的","引起…的"],"retire":["v.","退休","退役","撤退","就寝"],"rigid":["adj.","僵硬的","严格的","死板的"],"royal":["adj./n.","王室的","皇家的","高贵的","王室成员"],"ruin":["v./n.","毁坏","破坏","废墟","毁灭"],"screen":["n./v.","屏幕","银幕","筛选","放映"],"shareholder":["n.","股东","股票持有人"],"skepticism":["n.","怀疑态度","怀疑论","怀疑主义"],"somehow":["adv.","以某种方式","不知怎么地","设法"],"spark":["n./v.","火花","火星","引发","激起"],"sponsor":["n./v.","赞助商","主办者","赞助","发起"],"subtle":["adj.","微妙的","细微的","不易察觉的","巧妙的"],"supporter":["n.","支持者","拥护者","赞助者"],"suspect":["v./n./adj.","怀疑","猜想","嫌疑犯","可疑的"],"tension":["n.","紧张","张力","紧张关系","拉力"],"threshold":["n.","门槛","临界点","起点","开端"],"trivial":["adj.","琐碎的","不重要的","微不足道的"],"unconscious":["adj.","无意识的","未察觉的","失去知觉的"],"uniform":["n./adj.","制服","统一的","一致的","均匀的"],"unique":["adj.","独特的","唯一的","独一无二的"],"unjustified":["adj.","无正当理由的","不合理的","不正当的"],"urgency":["n.","紧迫","紧急","急迫性"],"violate":["v.","违反","侵犯","妨碍","亵渎"],"visual":["adj.","视觉的","可视的","看得见的"],"voluntary":["adj.","自愿的","志愿的","无偿的"],"absorb":["v.","吸收","吸引","理解","使专心"],"acquisition":["n.","获得","收购","习得","购置物"],"adapt":["v.","适应","改编","调整"],"admit":["v.","承认","准许进入","接纳","容许"],"alliance":["n.","联盟","同盟","结盟"],"anticipate":["v.","预期","预料","期待","预先做"],"arouse":["v.","唤起","激起","唤醒"],"aspect":["n.","方面","层面","外观","朝向"],"assistant":["n./adj.","助手","助理","辅助的","副的"],"chronic":["adj.","慢性的","长期的","积习难改的"],"citizen":["n.","公民","市民","居民"],"classify":["v.","分类","归类","把…列为机密"],"collaboration":["n.","合作","协作","勾结"],"collapse":["v./n.","倒塌","崩溃","晕倒","垮掉"],"collective":["adj./n.","集体的","共同的","集合的","集体"],"comprehensive":["adj.","全面的","综合的","广泛的"],"concrete":["adj./n.","具体的","确实的","混凝土"],"conscious":["adj.","意识到的","有意识的","神志清醒的"],"constraint":["n.","限制","约束","制约因素"],"consumption":["n.","消费","消耗","食用","消费量"],"correlation":["n.","相关性","关联","相互关系"],"counterpart":["n.","对应的人或物","同行","副本"],"credit":["n./v.","信用","贷款","赞扬","把…归功于"],"customer":["n.","顾客","客户","用户"],"decent":["adj.","体面的","像样的","正派的","相当好的"],"deliberately":["adv.","故意地","有意地","从容地"],"desirable":["adj.","令人向往的","可取的","合意的"],"detect":["v.","察觉","发现","探测"],"determine":["v.","决定","确定","测定","下决心"],"dilemma":["n.","困境","两难","进退两难"],"domestic":["adj.","国内的","家庭的","家养的"],"dominate":["v.","支配","主导","控制","俯视"],"endeavor":["n./v.","努力","尝试","事业","尽力"],"engagement":["n.","参与","订婚","约定","聘用"],"entrepreneur":["n.","企业家","创业者"],"exchange":["n./v.","交换","交流","兑换","调换"],"expose":["v.","暴露","揭露","使接触","使曝光"],"fierce":["adj.","激烈的","凶猛的","强烈的"],"grant":["v./n.","授予","同意","拨款","补助金"],"grievance":["n.","不满","委屈","申诉"],"hit":["v./n.","打击","击中","碰撞","热门作品"],"import":["n./v.","进口","进口商品","输入","导入"],"indicator":["n.","指标","指示器","迹象"],"intensify":["v.","加强","增强","加剧"],"interference":["n.","干涉","干扰","妨碍"],"interpersonal":["adj.","人际的","人与人之间的"],"legacy":["n.","遗产","遗留","遗赠"],"legitimate":["adj.","合法的","正当的","合理的"],"liberal":["adj./n.","自由的","开明的","慷慨的","自由主义者"],"luxury":["n./adj.","奢侈","奢侈品","豪华的","奢华的"],"occur":["v.","发生","出现","想起"],"operate":["v.","操作","运行","经营","动手术"],"oppose":["v.","反对","抵抗","对抗"],"otherwise":["adv./conj.","否则","另外","在其他方面","以另一种方式"],"pace":["n./v.","步伐","速度","节奏","踱步"],"paradox":["n.","悖论","矛盾","自相矛盾的事物"],"permanent":["adj.","永久的","长期的","固定的"],"permission":["n.","许可","允许","批准"],"pledge":["n./v.","承诺","保证","抵押","发誓"],"predecessor":["n.","前任","前辈","前身"],"premise":["n.","前提","假定","房产","经营场所"],"prestige":["n.","声望","威望","名誉"],"prioritize":["v.","优先考虑","优先处理","按优先级排序"],"privilege":["n./v.","特权","优待","荣幸","给予特权"],"productive":["adj.","多产的","富有成效的","生产性的"],"profound":["adj.","深刻的","深远的","深奥的"],"prominent":["adj.","显著的","突出的","著名的"],"promising":["adj.","有前途的","有希望的","前景看好的"],"prone":["adj.","易于…的","倾向于…的","俯卧的"],"proportion":["n.","比例","比率","份额","均衡"],"provoke":["v.","激起","引发","挑衅","激怒"],"range":["n./v.","范围","幅度","一系列","变动","包括"],"rare":["adj.","稀有的","罕见的","珍贵的","半熟的"],"recall":["v./n.","回想起","记起","召回","记忆力","召回令"],"recession":["n.","经济衰退","后退","撤回"],"reflection":["n.","反射","映像","反映","深思"],"reinforce":["v.","加强","强化","增援"],"release":["v./n.","释放","发布","发行","发行物"],"relieve":["v.","减轻","缓解","解除","接替"],"religious":["adj.","宗教的","虔诚的","笃信的"],"reluctant":["adj.","不情愿的","勉强的"],"remarkable":["adj.","显著的","非凡的","引人注目的"],"render":["v.","使成为","提供","给予","表达"],"resistance":["n.","抵抗","反抗","阻力","耐药性"],"respondent":["n.","回答者","受访者","被告"],"restriction":["n.","限制","约束","限制性规定"],"retain":["v.","保留","保持","记住","聘请"],"revise":["v.","修订","修改","复习"],"revive":["v.","复苏","复兴","使苏醒"],"ritual":["n./adj.","仪式","例行公事","仪式的","例行公事的"],"rural":["adj.","农村的","乡村的","田园的"],"sanction":["n./v.","制裁","处罚","批准","支持"],"satisfy":["v.","满足","使满意","符合"],"scene":["n.","场景","现场","景象","一场"],"scrap":["n./v.","碎片","废料","少量","废弃","取消","报废"],"sensible":["adj.","明智的","合理的","可感知的"],"sentiment":["n.","情绪","观点","感情","伤感"],"shrink":["v.","收缩","缩小","减少","退缩"],"simplify":["v.","简化","使简明"],"sophisticated":["adj.","复杂的","精密的","老练的","见多识广的"],"split":["v./n.","分裂","分开","分担","裂口"],"stake":["n.","股份","赌注","利害关系","桩"],"stock":["n./v.","股票","存货","储备","储存","备货"],"strain":["n./v.","压力","紧张","拉伤","拉紧","扭伤","竭尽全力"],"subsequent":["adj.","随后的","后来的","接着的"],"subsidise":["v.","补贴","资助"],"subsidy":["n.","补贴","津贴","补助金"],"suit":["n./v.","套装","西装","诉讼","适合","相配"],"suitable":["adj.","合适的","适宜的","恰当的"],"surface":["n./v.","表面","水面","外表","浮现","显露"],"sympathetic":["adj.","同情的","赞同的","支持的"],"taxpayer":["n.","纳税人","纳税者"],"tendency":["n.","趋势","倾向","癖好"],"thorny":["adj.","棘手的","麻烦的","多刺的"],"timber":["n.","木材","木料","树林"],"trace":["n./v.","痕迹","踪迹","微量","追踪","追溯","描摹"],"traffic":["n.","交通","运输","流量","非法交易"],"trigger":["v./n.","引发","触发","激起","扳机","诱因"],"underline":["v.","强调","在…下划线"],"unfortunately":["adv.","不幸地","遗憾地","可惜"],"unnecessary":["adj.","不必要的","多余的"],"unrealistic":["adj.","不现实的","不切实际的"],"unreasonable":["adj.","不合理的","不讲理的","过分的"],"virtual":["adj.","虚拟的","实际上的","事实上的"],"wave":["n./v.","波浪","浪潮","挥手","飘动"],"weather":["n./v.","天气","气象","风化","经受住","度过"],"yield":["v./n.","产生","出产","屈服","让路","产量","收益"],"accompany":["v.","陪伴","伴随","为…伴奏"],"accuracy":["n.","准确性","精确度"],"adolescence":["n.","青春期","青少年时期"],"affair":["n.","事务","事件","风流韵事"],"ambition":["n.","雄心","抱负","野心"],"appropriate":["adj./v.","适当的","恰当的","挪用","占用","拨出（款项）"],"associate":["v./n.","联系","联想","交往","同事","伙伴","准会员"],"authorize":["v.","授权","批准","委托"],"await":["v.","等待","等候","期待"],"bargain":["n./v.","便宜货","交易","协议","讨价还价","谈判"],"bear":["v./n.","承受","忍受","携带","生育","熊"],"capture":["v./n.","捕获","俘获","夺取","吸引"],"celebrity":["n.","名人","名声","名望"],"charge":["n./v.","费用","指控","电荷","责任","收费","充电","冲锋"],"classical":["adj.","古典的","经典的","传统的"],"coalition":["n.","联盟","联合","联合政府"],"combat":["n./v.","战斗","格斗","与…战斗","防止"],"combine":["v./n.","结合","联合","兼有","联合体","联合收割机"],"commitment":["n.","承诺","投入","献身","义务"],"compensation":["n.","补偿","赔偿","薪酬"],"competitive":["adj.","竞争的","有竞争力的","好胜的"],"complicated":["adj.","复杂的","难懂的","棘手的"],"conscience":["n.","良心","良知","内疚"],"consolidate":["v.","巩固","加强","合并"],"constitution":["n.","宪法","章程","体质","构成"],"contrast":["n./v.","对比","差异","反差","形成对照"],"contribution":["n.","贡献","捐款","投稿","捐献"],"conventional":["adj.","传统的","常规的","因袭的"],"criticize":["v.","批评","指责","评论"],"cultivate":["v.","培养","耕种","栽培","结交"],"curiosity":["n.","好奇心","求知欲","珍品"],"deliver":["v.","递送","交付","发表","分娩"],"depression":["n.","抑郁","沮丧","萧条","洼地"],"description":["n.","描述","说明","种类"],"desired":["adj.","期望的","理想的","想要的"],"destructive":["adj.","破坏性的","毁灭性的","有害的"],"deteriorate":["v.","恶化","退化","变坏"],"directly":["adv.","直接地","立即","正好"],"discontinue":["v.","停止","中断","停产"],"dismissal":["n.","解雇","驳回","不予考虑"],"district":["n.","地区","区域","行政区"],"dominant":["adj.","主要的","占优势的","支配的"],"dramatic":["adj.","戏剧性的","巨大的","戏剧的"],"due":["adj./n.","到期的","应付的","应有的","预定的","应得之物","应付款"],"equality":["n.","平等","相等","均等"],"ethical":["adj.","道德的","合乎道德的","伦理的"],"evolution":["n.","进化","演变","发展"],"exaggerate":["v.","夸大","夸张","言过其实"],"exclude":["v.","排除","排斥","不包括"],"exempt":["adj./v.","被免除的","豁免的","免除","豁免"],"facility":["n.","设施","设备","便利","才能"],"file":["n./v.","文件","档案","文件夹","归档","提交","列队行进"],"frequently":["adv.","经常","频繁地"],"frustration":["n.","沮丧","挫折","懊恼"],"fulfill":["v.","履行","实现","满足","完成"],"genetic":["adj.","遗传的","基因的"],"governance":["n.","治理","管理","统治方式"],"hostility":["n.","敌意","敌对","反对","战争状态"],"immigrant":["n.","移民","外来移民"],"implement":["v./n.","实施","执行","贯彻","工具","器具"],"impression":["n.","印象","感想","印记"],"influential":["adj.","有影响力的","有势力的"],"intelligence":["n.","智力","智慧","情报","智能"],"literacy":["n.","读写能力","识字率","素养"],"manufacturing":["n.","制造业","制造"],"minimal":["adj.","最小的","极小的","最低限度的"],"minister":["n.","部长","大臣","牧师"],"mixed":["adj.","混合的","混杂的","褒贬不一的"],"motive":["n.","动机","目的","原因"],"multiple":["adj./n.","多个的","多种的","复合的","倍数"],"novel":["n./adj.","小说","新颖的","新奇的"],"overturn":["v.","推翻","撤销","颠覆","翻倒"],"panel":["n.","专家小组","面板","镶板"],"parallel":["adj./n.","平行的","类似的","同时的","相似之处","平行线"],"peak":["n./v.","顶峰","山峰","最高点","达到高峰"],"penalty":["n.","处罚","罚款","点球"],"perceive":["v.","察觉","感知","认为","理解"],"perception":["n.","感知","看法","洞察力"],"possible":["adj.","可能的","可行的","潜在的"],"predatory":["adj.","掠夺性的","捕食的","剥削性的"],"prejudice":["n./v.","偏见","成见","歧视","使有偏见","损害"],"prevailing":["adj.","流行的","盛行的","占优势的"],"prior":["adj.","先前的","优先的","更重要的"],"progressive":["adj./n.","进步的","渐进的","进行的","进步人士"],"promotion":["n.","晋升","促销","推广","促进"],"proposal":["n.","提议","建议","求婚","方案"],"prudent":["adj.","谨慎的","精明的","审慎的"],"rarely":["adv.","很少","难得","罕见地"],"realistic":["adj.","现实的","实际的","逼真的"],"rebellious":["adj.","叛逆的","反抗的","难控制的"],"reference":["n.","参考","提及","推荐信","查询"],"regime":["n.","政权","政体","制度","管理体制"],"regional":["adj.","地区的","区域的","地方性的"],"register":["v./n.","登记","注册","显示出","表达","登记簿","注册表","音域"],"resentment":["n.","怨恨","不满","愤恨"],"resistant":["adj.","抵抗的","有抵抗力的","耐…的"],"restoration":["n.","恢复","修复","归还","复原"],"restraint":["n.","克制","限制","约束","拘谨"],"reverse":["v./n./adj.","颠倒","反转","撤销","相反","背面","相反的","颠倒的"],"reviewer":["n.","评论者","评论家","审稿人"],"revival":["n.","复兴","复苏","复活","重新流行"],"revolutionary":["adj./n.","革命的","突破性的","革命者"],"satisfaction":["n.","满意","满足","乐事"],"senate":["n.","参议院","元老院"],"sensitivity":["n.","敏感性","灵敏度","体贴"],"setting":["n.","环境","背景","设置","安置"],"signature":["n.","签名","署名","特色","标志"],"skip":["v.","跳过","略过","蹦跳","跳绳"],"sole":["adj./n.","唯一的","单独的","独有的","脚底","鞋底"],"squeeze":["v./n.","挤压","榨取","挤进","紧缺","勒索"],"stabilize":["v.","稳定","使稳定","使平衡"],"stereotype":["n./v.","刻板印象","老一套","模式化看法","对…形成刻板印象"],"stimulus":["n.","刺激","激励","刺激物"],"strike":["v./n.","打击","罢工","袭击","撞击"],"stylish":["adj.","时髦的","有品位的","漂亮的"],"sustain":["v.","维持","支撑","承受","遭受"],"sustainability":["n.","可持续性","持续性"],"tackle":["v./n.","处理","应对","抢断","用具","阻截"],"tactic":["n.","策略","战术","手段"],"transition":["n./v.","过渡","转变","变迁"],"trash":["n./v.","垃圾","废物","糟粕","丢弃","捣毁","贬低"],"triumph":["n./v.","胜利","成功","凯旋","获胜","战胜"],"ultimately":["adv.","最终","最后","归根结底"],"unfavorable":["adj.","不利的","不赞成的","有害的"],"unreliable":["adj.","不可靠的","不可信的","靠不住的"],"unworthy":["adj.","不值得的","不配的","卑劣的"],"urge":["v./n.","敦促","力劝","强烈要求","冲动","强烈欲望"],"vacancy":["n.","空缺","空职","空房"],"vague":["adj.","模糊的","含糊的","不明确的"],"vanish":["v.","消失","突然不见","消亡"],"verbal":["adj.","口头的","言语的","动词的"],"verify":["v.","核实","证实","查证"],"victim":["n.","受害者","牺牲品","遇难者"],"virtue":["n.","美德","优点","德行"],"vital":["adj.","至关重要的","生命的","充满活力的"],"vivid":["adj.","生动的","鲜艳的","清晰的"],"withdrawal":["n.","撤回","取款","退出","戒毒"],"absence":["n.","缺席","不存在","缺乏"],"absurd":["adj.","荒谬的","荒唐的","不合理的"],"abundant":["adj.","丰富的","充裕的","大量的"],"accomplish":["v.","完成","实现","达到"],"adequately":["adv.","充分地","足够地","恰当地"],"adverse":["adj.","不利的","有害的","相反的"],"aggravate":["v.","使恶化","加重","激怒"],"aggressive":["adj.","好斗的","侵略的","积极进取的"],"alleviate":["v.","减轻","缓解","缓和"],"alongside":["prep./adv.","在……旁边","与……一起","沿着"],"alter":["v.","改变","更改","修改"],"arbitrary":["adj.","任意的","武断的","专横的"],"arise":["v.","出现","产生","起因于"],"artificial":["adj.","人造的","人工的","虚假的"],"artistic":["adj.","艺术的","有艺术天赋的","精美的"],"assign":["v.","分配","指派","布置"],"assimilate":["v.","吸收","同化","理解"],"assumption":["n.","假设","假定","承担"],"auction":["n./v.","拍卖","拍卖会","竞卖"],"awaken":["v.","唤醒","使觉醒","激起"],"back":["n./v./adj./adv.","背部","后面","支持","后面的","向后"],"behavioral":["adj.","行为的","行为方面的"],"bid":["v./n.","出价","投标","努力争取"],"burdensome":["adj.","繁重的","累赘的","令人负担的"],"circuit":["n.","电路","环行","巡回"],"circulation":["n.","循环","流通","发行量"],"circumstance":["n.","情况","环境","境遇"],"cognitive":["adj.","认知的","认识的"],"comparison":["n.","比较","对比","比喻"],"compensate":["v.","补偿","赔偿","弥补"],"compliance":["n.","遵守","顺从","合规"],"conceive":["v.","构想","设想","怀孕"],"concentrate":["v./n.","集中","专心","浓缩","浓缩物"],"concentration":["n.","专注","集中","浓度"],"conceptual":["adj.","概念的","概念上的"],"confirm":["v.","确认","证实","批准"],"consent":["n./v.","同意","准许"],"consequently":["adv.","因此","结果","所以"],"considerable":["adj.","相当大的","可观的","重要的"],"constitute":["v.","构成","组成","建立"],"constrain":["v.","限制","约束","强迫"],"contemplate":["v.","考虑","沉思","凝视"],"contemptuous":["adj.","蔑视的","轻蔑的","鄙视的"],"contradictory":["adj.","矛盾的","对立的","自相矛盾的"],"convert":["v./n.","转换","改变","改宗","皈依者"],"convince":["v.","使确信","说服","使信服"],"correlate":["v./n.","相关联","使相互关联","相关物"],"count":["v./n.","数","计算","重要","计数","总数"],"decrease":["v./n.","减少","降低","下降"],"dedicated":["adj.","专注的","献身的","专用的"],"election":["n.","选举","当选","选择"],"eligible":["adj.","有资格的","符合条件的","合适的"],"embarrassing":["adj.","令人尴尬的","使人难堪的"],"employment":["n.","就业","雇佣","工作"],"enlightening":["adj.","有启发性的","使人领悟的"],"entertaining":["adj.","有趣的","娱乐性的","令人愉快的"],"enthusiastic":["adj.","热情的","热心的","热衷的"],"epidemic":["n./adj.","流行病","传染病","流行的","传染性的"],"equivalent":["adj./n.","相等的","等同的","等价物","对应物"],"erase":["v.","擦除","消除","抹去"],"evaluate":["v.","评估","评价","估算"],"exception":["n.","例外","除外","异议"],"exclusive":["adj./n.","独有的","排外的","专有的","独家新闻"],"exemplify":["v.","例证","举例说明","是……的典型"],"expansion":["n.","扩张","扩展","膨胀"],"expenditure":["n.","支出","开销","花费"],"expense":["n.","费用","开支","代价"],"explanation":["n.","解释","说明","辩解"],"explicitly":["adv.","明确地","清楚地","直截了当地"],"extensive":["adj.","广泛的","大量的","广阔的"],"extent":["n.","程度","范围","广度"],"external":["adj.","外部的","外表的","外来的"],"fantasy":["n.","幻想","想象","奇幻作品"],"fate":["n.","命运","天意","结局"],"favourable":["adj.","有利的","赞同的","良好的"],"fiction":["n.","小说","虚构","杜撰"],"find":["v./n.","发现","找到","认为","发现物"],"flaw":["n.","缺陷","瑕疵","错误"],"fortune":["n.","财富","运气","命运"],"foundation":["n.","基础","地基","基金会"],"fragile":["adj.","易碎的","脆弱的","虚弱的"],"genuine":["adj.","真正的","真诚的","名副其实的"],"guard":["v./n.","守卫","保护","防范","警卫","防护装置"],"guideline":["n.","指导方针","准则","指南"],"hamper":["v./n.","妨碍","阻碍","有盖的大篮子"],"headline":["n.","标题","头条新闻"],"heated":["adj.","激烈的","加热的","热烈的"],"hence":["adv.","因此","从此","今后"],"household":["n./adj.","家庭","一家人","家用的","家庭的"],"idealize":["v.","理想化","把……理想化"],"ideology":["n.","意识形态","思想体系","观念形态"],"imagination":["n.","想象力","想象","创造力"],"imitate":["v.","模仿","仿效","仿制"],"impractical":["adj.","不切实际的","不实用的"],"impressive":["adj.","令人印象深刻的","感人的","宏伟的"],"incur":["v.","招致","引起","遭受"],"indirect":["adj.","间接的","迂回的","不坦率的"],"infuse":["v.","注入","灌输","泡制"],"initially":["adv.","最初","起初","开始"],"initiative":["n.","主动性","倡议","主动权"],"innocent":["adj.","无辜的","天真的","无罪的"],"insecurity":["n.","不安全感","不安全","不可靠"],"instant":["adj./n.","立即的","速溶的","瞬间","片刻"],"instruct":["v.","指导","指示","教授"],"intellect":["n.","智力","才智","知识分子"],"intend":["v.","打算","意图","旨在"],"internal":["adj.","内部的","内在的","国内的"],"intervene":["v.","干预","介入","调停"],"intuitive":["adj.","直觉的","直观的","有直觉力的"],"legislature":["n.","立法机关","议会"],"lengthy":["adj.","冗长的","漫长的","长的"],"lessen":["v.","减少","减轻","减弱"],"lever":["n./v.","杠杆","控制杆","撬动"],"levy":["v./n.","征收","征税","税款"],"likewise":["adv.","同样地","也","此外"],"magnify":["v.","放大","夸大","增强"],"maximise":["v.","使最大化","充分利用"],"medium":["n./adj.","媒介","手段","中间","中等的","中号的"],"membership":["n.","会员资格","会员","成员数"],"memorize":["v.","记住","背熟","记忆"],"mindset":["n.","心态","思维方式","观念"],"mirror":["n./v.","镜子","反映","映照"],"misguide":["v.","误导","使误入歧途"],"momentum":["n.","势头","动量","动力"],"monetary":["adj.","货币的","金钱的","金融的"],"monopoly":["n.","垄断","专卖","垄断企业"],"mood":["n.","心情","情绪","气氛"],"moreover":["adv.","而且","此外","再者"],"nasty":["adj.","令人厌恶的","恶劣的","严重的"],"nationwide":["adj./adv.","全国性的","全国的","在全国范围内"],"obscure":["adj./v.","模糊的","晦涩的","无名的","使模糊","遮掩"],"obstacle":["n.","障碍","阻碍","障碍物"],"occupation":["n.","职业","占领","消遣"],"odd":["adj.","奇怪的","奇数的","零散的"],"outweigh":["v.","比……更重要","胜过","重于"],"overestimate":["v.","高估","估计过高"],"overwhelm":["v.","压倒","使不知所措","淹没"],"ownership":["n.","所有权","产权","归属"],"panic":["n./v.","恐慌","惊慌","惊慌失措"],"passionate":["adj.","热情的","充满激情的","热烈的"],"patent":["n./adj./v.","专利","专利权","明显的","专利的","取得专利"],"pension":["n./v.","养老金","退休金","发给养老金"],"permit":["v./n.","允许","准许","许可证"],"perpetuate":["v.","使永久化","使延续","使长存"],"potentially":["adv.","潜在地","可能地","也许"]};
+</script>
+<script>
+(function(){
+  'use strict';
+
+  const KEY = 'vocab880_test_v1';
+  const $ = function(s){ return document.querySelector(s); };
+  const WORD_SET = new Set(WORDS);
+
+  /* ---------- storage ---------- */
+  function defaultStore(){
+    return {version:1, records:{}, sessions:[], current:null, prefs:{shuffle:false}};
+  }
+  let storageOK = true;
+  function loadStore(){
+    try{
+      const raw = localStorage.getItem(KEY);
+      if(!raw) return defaultStore();
+      const d = JSON.parse(raw);
+      if(!d || typeof d !== 'object' || typeof d.records !== 'object' || d.records === null) return defaultStore();
+      d.sessions = Array.isArray(d.sessions) ? d.sessions : [];
+      d.prefs = d.prefs && typeof d.prefs === 'object' ? d.prefs : {shuffle:false};
+      if(d.current && (!Array.isArray(d.current.order) || typeof d.current.idx !== 'number')){
+        d.current = null;
+      }
+      if(d.current && !Array.isArray(d.current.history)){
+        d.current.history = [];
+      }
+      return d;
+    }catch(e){
+      storageOK = false;
+      return defaultStore();
+    }
+  }
+  let store = loadStore();
+  let session = store.current || null;
+  let lastResult = null;
+  let lastFinished = null;
+  let revealed = false;
+  let locked = false;
+  let activeScreen = 'home';
+
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(store)); }
+    catch(e){ storageOK = false; showStorageWarning(); }
+  }
+  function showStorageWarning(){
+    if(document.getElementById('storage-warn')) return;
+    const el = document.createElement('div');
+    el.id = 'storage-warn';
+    el.className = 'warnbar';
+    el.textContent = '⚠️ 浏览器禁用了本地存储，这次的记录不会自动保存。请用「导出备份」保存到文件。';
+    const home = $('#screen-home');
+    home.insertBefore(el, home.children[1] || null);
+  }
+
+  /* ---------- utils ---------- */
+  function shuffle(a){
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  let toastTimer = null;
+  function toast(msg){
+    let el = document.querySelector('.toast');
+    if(!el){
+      el = document.createElement('div');
+      el.className = 'toast';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2200);
+  }
+  function fmtDate(ts){
+    if(!ts) return '';
+    const d = new Date(ts);
+    const now = new Date();
+    const pad = function(n){ return String(n).padStart(2,'0'); };
+    const md = pad(d.getMonth()+1) + '-' + pad(d.getDate());
+    if(d.getFullYear() === now.getFullYear()){
+      return md + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+    return d.getFullYear() + '-' + md;
+  }
+  function download(filename, text){
+    const blob = new Blob([text], {type:'text/plain;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+  }
+  function stamp(){
+    const d = new Date();
+    return '' + d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
+  }
+
+  /* ---------- counts ---------- */
+  function counts(){
+    let known = 0, unknown = 0;
+    for(const w in store.records){
+      if(!WORD_SET.has(w)) continue;
+      const s = store.records[w] && store.records[w].status;
+      if(s === 'known') known++;
+      else if(s === 'unknown') unknown++;
+    }
+    const tested = known + unknown;
+    return {known: known, unknown: unknown, tested: tested, left: WORDS.length - tested};
+  }
+
+  /* ---------- screens ---------- */
+  const SCREENS = {home:'#screen-home', quiz:'#screen-quiz', result:'#screen-result', book:'#screen-book'};
+  function showScreen(name){
+    activeScreen = name;
+    document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+    $(SCREENS[name]).classList.add('active');
+    window.scrollTo({top:0, behavior:'auto'});
+  }
+
+  /* ---------- home ---------- */
+  function renderHome(){
+    const c = counts();
+    $('#stat-tested').textContent = c.tested;
+    $('#stat-known').textContent = c.known;
+    $('#stat-unknown').textContent = c.unknown;
+    $('#stat-left').textContent = c.left;
+    $('#all-count').textContent = WORDS.length;
+    $('#badge-unknown').textContent = c.unknown;
+    $('#badge-untested').textContent = c.left;
+    $('#btn-unknown').disabled = c.unknown === 0;
+    $('#btn-untested').disabled = c.left === 0;
+    $('#opt-shuffle').checked = !!store.prefs.shuffle;
+
+    const cur = store.current;
+    if(cur && Array.isArray(cur.order) && cur.idx < cur.order.length){
+      $('#btn-resume').classList.remove('hidden');
+      $('#resume-progress').textContent = (cur.idx + 1) + ' / ' + cur.order.length;
+    }else{
+      $('#btn-resume').classList.add('hidden');
+    }
+    if(!storageOK) showStorageWarning();
+  }
+
+  /* ---------- session ---------- */
+  function startSession(words, mode, title, force){
+    let list = Array.from(new Set(words)).filter(function(w){ return WORD_SET.has(w); });
+    if(!list.length){ toast('没有可测试的单词'); return; }
+    if(store.current && store.current.idx < store.current.order.length && !force){
+      if(!confirm('有一轮测试尚未完成，开始新测试会覆盖它（记录本身不会丢）。继续吗？')) return;
+    }
+    if(store.prefs.shuffle) shuffle(list);
+    lastFinished = null;
+    store.current = {
+      order: list,
+      idx: 0,
+      results: {},
+      history: [],
+      mode: mode,
+      title: title,
+      startedAt: Date.now()
+    };
+    save();
+    session = store.current;
+    showScreen('quiz');
+    renderCard();
+  }
+
+  function resumeSession(){
+    if(!store.current) return;
+    session = store.current;
+    showScreen('quiz');
+    renderCard();
+  }
+
+  function renderCard(){
+    if(!session){ renderHome(); showScreen('home'); return; }
+    if(session.idx >= session.order.length){ finishSession(); return; }
+    const w = session.order[session.idx];
+    revealed = false;
+    locked = false;
+
+    $('#word').textContent = w;
+    $('#word').style.fontSize = w.length >= 13 ? 'clamp(30px, 7vw, 46px)'
+      : (w.length >= 11 ? 'clamp(34px, 8vw, 58px)' : '');
+    $('#pos').textContent = '';
+    $('#meanings').innerHTML = '';
+    $('#meaning-box').classList.add('hidden');
+    $('#hint').classList.remove('hidden');
+    $('#word-card').classList.remove('flash-known','flash-wrong');
+
+    $('#q-count').textContent = (session.idx + 1) + ' / ' + session.order.length;
+    $('#q-mode').textContent = session.title;
+    $('#bar').style.width = (session.idx / session.order.length * 100).toFixed(1) + '%';
+    if(!Array.isArray(session.history)) session.history = [];
+    $('#btn-undo').disabled = session.history.length === 0;
+  }
+
+  function reveal(){
+    if(!session || revealed) return;
+    const w = session.order[session.idx];
+    if(!w) return;
+    revealed = true;
+    const d = DICT[w];
+    $('#hint').classList.add('hidden');
+    $('#meaning-box').classList.remove('hidden');
+    if(Array.isArray(d) && d.length > 1){
+      $('#pos').textContent = d[0] || '';
+      $('#pos').style.display = d[0] ? 'inline-block' : 'none';
+      $('#meanings').innerHTML = d.slice(1).map(function(s){
+        return '<li>' + escapeHtml(s) + '</li>';
+      }).join('');
+    }else{
+      $('#pos').style.display = 'none';
+      $('#meanings').innerHTML = '<li>暂无内置释义，可点下方「在线词典」查看</li>';
+    }
+    $('#online-link').href = 'https://dict.youdao.com/result?word=' + encodeURIComponent(w) + '&lang=en';
+  }
+
+  function rate(known){
+    if(!session || locked) return;
+    if(session.idx >= session.order.length) return;
+    locked = true;
+    const w = session.order[session.idx];
+    if(!Array.isArray(session.history)) session.history = [];
+    session.history.push({
+      word: w,
+      prev: store.records[w] ? Object.assign({}, store.records[w]) : null,
+      prevResult: session.results[w] || null
+    });
+    const r = store.records[w] || {right:0, wrong:0, status:'new', last:0};
+    r.last = Date.now();
+    if(known){ r.right = (r.right || 0) + 1; r.status = 'known'; }
+    else{ r.wrong = (r.wrong || 0) + 1; r.status = 'unknown'; }
+    store.records[w] = r;
+    session.results[w] = known ? 'known' : 'unknown';
+    session.idx++;
+    save();
+
+    const card = $('#word-card');
+    card.classList.add(known ? 'flash-known' : 'flash-wrong');
+    setTimeout(function(){
+      card.classList.remove('flash-known','flash-wrong');
+      if(session.idx >= session.order.length) finishSession();
+      else renderCard();
+    }, 230);
+  }
+
+  function undo(){
+    if(!session || locked) return;
+    if(!Array.isArray(session.history) || session.history.length === 0) return;
+    const last = session.history.pop();
+    session.idx = Math.max(0, session.idx - 1);
+    if(last.prev) store.records[last.word] = last.prev;
+    else delete store.records[last.word];
+    if(last.prevResult) session.results[last.word] = last.prevResult;
+    else delete session.results[last.word];
+    save();
+    showScreen('quiz');
+    renderCard();
+    reveal();
+    toast('已撤销，请重新选择');
+  }
+
+  function finishSession(){
+    if(!session) return;
+    const order = session.order;
+    const results = session.results;
+    let known = 0;
+    const unknown = [];
+    order.forEach(function(w){
+      if(results[w] === 'unknown') unknown.push(w);
+      else if(results[w] === 'known') known++;
+    });
+    const total = order.length;
+    lastResult = {total: total, known: known, unknown: unknown, mode: session.mode, title: session.title};
+    store.sessions.unshift({ts: Date.now(), total: total, known: known, unknown: unknown.length, mode: session.mode, title: session.title});
+    store.sessions = store.sessions.slice(0, 100);
+    lastFinished = session;
+    store.current = null;
+    session = null;
+    save();
+    renderResult();
+    showScreen('result');
+  }
+
+  function quitSession(){
+    if(session && session.idx < session.order.length){
+      save();
+      toast('进度已保存，可回首页点「继续上次」');
+    }
+    session = store.current;
+    renderHome();
+    showScreen('home');
+  }
+
+  /* ---------- result ---------- */
+  function renderResult(){
+    if(!lastResult){ renderHome(); showScreen('home'); return; }
+    const r = lastResult;
+    let acc = r.total ? Math.round(r.known / r.total * 100) : 0;
+    if(r.unknown.length && acc === 100) acc = 99;
+    $('#res-total').textContent = r.total;
+    $('#res-known').textContent = r.known;
+    $('#res-unknown').textContent = r.unknown.length;
+    $('#res-acc').textContent = acc + '%';
+    $('#res-sub').textContent = r.title + ' · 正确率 ' + acc + '%';
+    $('#res-emoji').textContent = r.unknown.length === 0 ? '🎉' : (acc >= 80 ? '👏' : '💪');
+    $('#res-title').textContent = r.unknown.length === 0 ? '全部认识，太强了' : '本轮完成';
+
+    const list = $('#res-unknown-list');
+    if(r.unknown.length){
+      list.innerHTML = r.unknown.map(function(w){
+        return '<span class="chip bad">' + escapeHtml(w) + '</span>';
+      }).join('');
+      $('#res-unknown-box').classList.remove('hidden');
+      $('#btn-retry-wrong').disabled = false;
+    }else{
+      list.innerHTML = '<span class="muted-empty">没有错词，全部认识。</span>';
+      $('#res-unknown-box').classList.remove('hidden');
+      $('#btn-retry-wrong').disabled = true;
+    }
+
+    const canUndo = lastFinished && Array.isArray(lastFinished.history) && lastFinished.history.length > 0;
+    $('#btn-undo-result').classList.toggle('hidden', !canUndo);
+  }
+
+  function undoLastFinished(){
+    if(!lastFinished) return;
+    if(!Array.isArray(lastFinished.history) || lastFinished.history.length === 0) return;
+    if(store.sessions.length) store.sessions.shift();
+    store.current = lastFinished;
+    session = lastFinished;
+    lastFinished = null;
+    lastResult = null;
+    locked = false;
+    save();
+    undo();
+  }
+
+  /* ---------- book ---------- */
+  function bookWords(){
+    return Object.keys(store.records).filter(function(w){
+      return WORD_SET.has(w) && store.records[w].status === 'unknown';
+    }).sort(function(a,b){
+      const ra = store.records[a], rb = store.records[b];
+      if((rb.wrong||0) !== (ra.wrong||0)) return (rb.wrong||0) - (ra.wrong||0);
+      return (rb.last||0) - (ra.last||0);
+    });
+  }
+
+  function renderBook(){
+    const all = bookWords();
+    const q = ($('#book-search').value || '').trim().toLowerCase();
+    const list = q ? all.filter(function(w){ return w.toLowerCase().indexOf(q) !== -1; }) : all;
+    $('#book-count').textContent = all.length;
+    $('#btn-book-test').disabled = all.length === 0;
+    $('#btn-export-unknown').disabled = list.length === 0;
+    $('#btn-export-unknown-def').disabled = list.length === 0;
+
+    const box = $('#book-list');
+    if(!list.length){
+      box.innerHTML = '';
+      $('#book-empty').classList.remove('hidden');
+      $('#book-empty').textContent = all.length ? '没有匹配的生词。' : '还没有生词，去测一轮吧。';
+      return;
+    }
+    $('#book-empty').classList.add('hidden');
+    box.innerHTML = list.map(function(w){
+      const r = store.records[w];
+      const d = DICT[w] || [];
+      const pos = d[0] ? '<span class="p">' + escapeHtml(d[0]) + '</span>' : '';
+      const def = d.length > 1 ? d.slice(1).join('；') : '暂无释义';
+      return '<div class="book-item" data-word="' + escapeHtml(w) + '">' +
+        '<div class="book-word">' + escapeHtml(w) +
+          '<button class="mini-speak" data-speak="' + escapeHtml(w) + '">🔊</button></div>' +
+        '<div class="book-def">' + pos + escapeHtml(def) + '</div>' +
+        '<div class="book-meta"><span>错 ' + (r.wrong||0) + ' 次</span><span>最近 ' + escapeHtml(fmtDate(r.last)) + '</span></div>' +
+        '</div>';
+    }).join('');
+  }
+
+  /* ---------- export / import ---------- */
+  function exportUnknown(plain){
+    const list = filteredBook();
+    if(!list.length){ toast('生词本为空'); return; }
+    const text = list.map(function(w){
+      if(plain) return w;
+      const d = DICT[w] || [];
+      return w + '\t' + (d.length ? d[0] + ' ' + d.slice(1).join('；') : '');
+    }).join('\n') + '\n';
+    download('生词本_' + stamp() + '.txt', text);
+    toast('已导出 ' + list.length + ' 个生词');
+  }
+
+  function exportBackup(){
+    download('单词测试备份_' + stamp() + '.json', JSON.stringify(store, null, 2));
+    toast('备份已导出');
+  }
+
+  function importBackup(file){
+    const reader = new FileReader();
+    reader.onload = function(){
+      let data;
+      try{ data = JSON.parse(String(reader.result)); }
+      catch(e){ alert('文件不是有效的 JSON'); return; }
+      if(!data || typeof data !== 'object' || typeof data.records !== 'object' || data.records === null){
+        alert('备份格式不正确'); return;
+      }
+      if(!confirm('导入会覆盖当前所有记录，确定继续？')) return;
+      store = {
+        version: 1,
+        records: data.records,
+        sessions: Array.isArray(data.sessions) ? data.sessions : [],
+        current: null,
+        prefs: data.prefs && typeof data.prefs === 'object' ? data.prefs : {shuffle:false}
+      };
+      session = null;
+      lastFinished = null;
+      lastResult = null;
+      save();
+      renderHome();
+      showScreen('home');
+      toast('导入成功');
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  /* ---------- speech ---------- */
+  function speak(word){
+    if(!('speechSynthesis' in window)){ toast('当前浏览器不支持朗读'); return; }
+    try{
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(word);
+      u.lang = 'en-US';
+      u.rate = 0.9;
+      window.speechSynthesis.speak(u);
+    }catch(e){ toast('朗读失败'); }
+  }
+
+  /* ---------- events ---------- */
+  $('#btn-all').addEventListener('click', function(){
+    startSession(WORDS, 'all', '全部单词 ' + WORDS.length, false);
+  });
+  $('#btn-unknown').addEventListener('click', function(){
+    startSession(bookWords(), 'unknown', '生词本', false);
+  });
+  $('#btn-untested').addEventListener('click', function(){
+    const tested = new Set(Object.keys(store.records).filter(function(w){ return WORD_SET.has(w); }));
+    const rest = WORDS.filter(function(w){ return !tested.has(w); });
+    startSession(rest, 'untested', '未测单词', false);
+  });
+  $('#btn-resume').addEventListener('click', resumeSession);
+  $('#opt-shuffle').addEventListener('change', function(e){
+    store.prefs.shuffle = e.target.checked;
+    save();
+  });
+
+  $('#word-card').addEventListener('click', function(e){
+    if(e.target.closest('button') || e.target.closest('a')) return;
+    reveal();
+  });
+  $('#btn-speak').addEventListener('click', function(e){
+    e.stopPropagation();
+    if(session && session.idx < session.order.length) speak(session.order[session.idx]);
+  });
+  $('#btn-right').addEventListener('click', function(){ rate(true); });
+  $('#btn-wrong').addEventListener('click', function(){ rate(false); });
+  $('#btn-quit').addEventListener('click', quitSession);
+  $('#btn-undo').addEventListener('click', undo);
+  $('#btn-undo-result').addEventListener('click', undoLastFinished);
+
+  $('#btn-retry-wrong').addEventListener('click', function(){
+    if(!lastResult || !lastResult.unknown.length) return;
+    startSession(lastResult.unknown, 'retry', '本轮错词', true);
+  });
+  $('#btn-home2').addEventListener('click', function(){ renderHome(); showScreen('home'); });
+  $('#btn-book2').addEventListener('click', function(){ renderBook(); showScreen('book'); });
+  $('#btn-book').addEventListener('click', function(){ renderBook(); showScreen('book'); });
+  $('#btn-book-home').addEventListener('click', function(){ renderHome(); showScreen('home'); });
+  $('#book-search').addEventListener('input', renderBook);
+  $('#btn-book-test').addEventListener('click', function(){
+    startSession(bookWords(), 'unknown', '生词本', false);
+  });
+  $('#btn-export-unknown').addEventListener('click', function(){
+    const list = filteredBook();
+    if(!list.length){ toast('没有可导出的生词'); return; }
+    download('生词本_' + stamp() + '.txt', list.join('\n') + '\n');
+    toast('已导出 ' + list.length + ' 个生词');
+  });
+  $('#btn-export-unknown-def').addEventListener('click', function(){ exportUnknown(false); });
+  $('#book-list').addEventListener('click', function(e){
+    const b = e.target.closest('[data-speak]');
+    if(b) speak(b.getAttribute('data-speak'));
+  });
+
+  $('#btn-export').addEventListener('click', exportBackup);
+  $('#btn-import').addEventListener('click', function(){ $('#file-import').click(); });
+  $('#file-import').addEventListener('change', function(e){
+    const f = e.target.files && e.target.files[0];
+    if(f) importBackup(f);
+    e.target.value = '';
+  });
+  $('#btn-reset').addEventListener('click', function(){
+    if(!confirm('将清空所有测试记录和生词本，不可恢复。建议先导出备份。继续？')) return;
+    if(!confirm('再确认一次：确定清空？')) return;
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    store = defaultStore();
+    session = null;
+    lastResult = null;
+    lastFinished = null;
+    renderHome();
+    showScreen('home');
+    toast('已重置');
+  });
+
+  function filteredBook(){
+    const q = ($('#book-search').value || '').trim().toLowerCase();
+    const all = bookWords();
+    return q ? all.filter(function(w){ return w.toLowerCase().indexOf(q) !== -1; }) : all;
+  }
+
+  document.addEventListener('keydown', function(e){
+    if(activeScreen !== 'quiz') return;
+    if(e.code === 'Space' || e.key === ' '){
+      e.preventDefault();
+      reveal();
+      return;
+    }
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      if(!revealed) reveal();
+      else rate(true);
+      return;
+    }
+    if(e.key === '1'){ e.preventDefault(); rate(false); return; }
+    if(e.key === '2'){ e.preventDefault(); rate(true); return; }
+    if(e.key === 'Backspace' || e.key === 'ArrowLeft'){ e.preventDefault(); undo(); return; }
+  });
+
+  /* ---------- boot ---------- */
+  renderHome();
+  showScreen('home');
+})();
+</script>
+</body>
+</html>
